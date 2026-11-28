@@ -41,6 +41,12 @@ separately before issuing control requests.
 dcc-mcp-obs-launch-studio --obs-executable "C:\Program Files\obs-studio\bin\64bit\obs64.exe"
 ```
 
+For unattended Windows runs, use an isolated portable copy of OBS with
+`--portable --multi`. On OBS 32.2.1 this starts the instance even when a prior
+run left a crash sentinel in that copy. Verify the returned PID against plugin
+readiness. Finish with `request_graceful_shutdown`, close the WebSocket client,
+and wait for that process to exit.
+
 Start with the Core planner. It returns this adapter-owned runbook as the first
 next step and does not silently modify the OBS plugin directory:
 

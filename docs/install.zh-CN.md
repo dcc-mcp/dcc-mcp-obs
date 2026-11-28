@@ -22,6 +22,11 @@ launcher 发布前不会宣称“无需系统 Python”。
 dcc-mcp-obs-launch-studio --obs-executable "C:\Program Files\obs-studio\bin\64bit\obs64.exe"
 ```
 
+Windows 无人值守运行时，给独立的 OBS 便携副本传入 `--portable --multi`。
+在 OBS 32.2.1 上，即使副本中留有上次异常退出的标记，也能正常启动。
+核对返回的 PID 和插件就绪状态。结束时调用 `request_graceful_shutdown`，
+关闭 WebSocket 客户端，并等待该进程退出。
+
 先使用 Core 安装规划器。它会把本仓库维护的安装说明作为第一个 next step，且不会
 静默修改 OBS 插件目录：
 
