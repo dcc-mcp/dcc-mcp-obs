@@ -24,7 +24,8 @@ dcc-mcp-obs-launch-studio --obs-executable "C:\Program Files\obs-studio\bin\64bi
 
 Windows 无人值守运行时，给独立的 OBS 便携副本传入 `--portable --multi`。
 在 OBS 32.2.1 上，即使副本中留有上次异常退出的标记，也能正常启动。
-核对返回的 PID 和插件就绪状态。结束时调用 `request_graceful_shutdown`，
+核对返回的 PID 和插件就绪状态。结束时停止本次运行开启的录制、直播、回放缓冲或虚拟摄像头。
+确认所有输出均已停止后调用 `request_graceful_shutdown`。OBS 接受请求后，
 关闭 WebSocket 客户端，并等待该进程退出。
 
 先使用 Core 安装规划器。它会把本仓库维护的安装说明作为第一个 next step，且不会
