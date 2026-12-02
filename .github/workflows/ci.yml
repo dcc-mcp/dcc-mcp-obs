@@ -101,7 +101,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: dcc-mcp/dcc-mcp-agent-plugins
-          ref: 54b9d46a9fcefab1ed3a6aafc18da6ab4198ad25
+          ref: 080e9381286903a1a77c85cbd187de220bc21058
           path: _agent_plugins
       - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38
         with:
