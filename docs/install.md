@@ -53,7 +53,7 @@ Start with the Core planner. It returns this adapter-owned runbook as the first
 next step and does not silently modify the OBS plugin directory:
 
 ```console
-dcc-mcp-cli install --dcc-type obs
+dccmcp install --dcc-type obs
 ```
 
 After extracting the platform runtime archive, install its exact wheels and
@@ -125,5 +125,5 @@ plugin. After installation, enable OBS WebSocket, set the password only in
 exact OBS PID. Confirm the registered runtime with:
 
 ```console
-dcc-mcp-cli wait-ready --dcc-type obs
+dccmcp wait-ready --dcc-type obs
 ```

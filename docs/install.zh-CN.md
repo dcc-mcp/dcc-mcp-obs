@@ -32,7 +32,7 @@ Windows 无人值守运行时，给独立的 OBS 便携副本传入 `--portable 
 静默修改 OBS 插件目录：
 
 ```console
-dcc-mcp-cli install --dcc-type obs
+dccmcp install --dcc-type obs
 ```
 
 解压对应平台的 `*-runtime.zip` 后，先查看零修改计划，再显式批准安装：
@@ -87,4 +87,4 @@ OBS 插件目录。只有当 OBS 本身已配置为扫描另一个由操作者�
 
 安装、升级或卸载已加载的原生插件前应关闭 OBS。安装完成后启用 OBS WebSocket，
 只通过 `DCC_MCP_OBS_WEBSOCKET_PASSWORD` 设置密码，重启 OBS，再用精确 OBS PID
-启动 sidecar，并运行 `dcc-mcp-cli wait-ready --dcc-type obs` 验证注册和就绪状态。
+启动 sidecar，并运行 `dccmcp wait-ready --dcc-type obs` 验证注册和就绪状态。

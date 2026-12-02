@@ -29,7 +29,7 @@ the [official installation guide](https://github.com/dcc-mcp/dcc-mcp-agent-plugi
 enable this adapter, and verify that the running instance is registered:
 
 ```powershell
-dcc-mcp-cli list
+dccmcp list
 ```
 
 Then ask your agent:
@@ -248,7 +248,7 @@ python -m pip install -e ".[dev]"
 python -m pytest
 python -m ruff check .
 python -m ruff format --check .
-dcc-mcp-cli lint src/dcc_mcp_obs/skills/obs-control --warnings-as-errors
+dccmcp lint src/dcc_mcp_obs/skills/obs-control --warnings-as-errors
 ```
 
 The native build uses the official OBS plugin template toolchain and OBS
