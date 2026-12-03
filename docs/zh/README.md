@@ -48,7 +48,7 @@ OBS WebSocket 只承担鉴权传输，不提供不受限制的 raw request 或�
 - 与 Windows、macOS 或 Linux 匹配的 shared-runtime Release 包
 
 只有选择 PyPI/源码安装时才需要 Python 3.10+ 和
-`dcc-mcp-core>=0.20.14,<1.0.0`；Core 会由 pip 自动解析，无需单独手装。
+`dcc-mcp-core>=0.22.2,<1.0.0`；Core 会由 pip 自动解析，无需单独手装。
 
 ## 安装
 
