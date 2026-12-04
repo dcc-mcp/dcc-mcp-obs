@@ -48,9 +48,21 @@ OBS WebSocket 只承担鉴权传输，不提供不受限制的 raw request 或�
 - 与 Windows、macOS 或 Linux 匹配的 shared-runtime Release 包
 
 只有选择 PyPI/源码安装时才需要 Python 3.10+ 和
-`dcc-mcp-core>=0.20.14,<1.0.0`；Core 会由 pip 自动解析，无需单独手装。
+`dcc-mcp-core>=0.22.2,<1.0.0`；Core 会由 pip 自动解析，无需单独手装。
 
 ## 安装
+
+Agent 的标准安装流程使用 `dccmcp` CLI。先按
+[CLI 官方安装指南](https://github.com/dcc-mcp/dcc-mcp-cli#install) 安装，再启用 OBS：
+
+```console
+dccmcp install --dcc-type obs
+dccmcp wait-ready --dcc-type obs
+```
+
+CLI 规划器会返回本适配器专属的 runbook，不会静默修改 OBS 插件目录。下文的手工
+Release 包和 Python 安装路径仅作为管理 shared runtime 或 Python 包的操作者补充方案，
+不是 Agent 的标准安装路径。
 
 下载并解压对应平台的 `*-runtime.zip`。先查看零修改计划，再显式批准安装：
 
