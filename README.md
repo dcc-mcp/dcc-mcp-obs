@@ -102,7 +102,7 @@ shipped tools only after their typed contracts land.
 - OBS Studio 28 or newer with OBS WebSocket 5.x enabled
 - A matching Windows, macOS, or Linux shared-runtime release bundle
 
-Python 3.10+ and `dcc-mcp-core>=0.20.14,<1.0.0` are resolved by the adapter
+Python 3.10+ and `dcc-mcp-core>=0.22.2,<1.0.0` are resolved by the adapter
 wheel; the shared runtime owns the process environment.
 
 ## Install
