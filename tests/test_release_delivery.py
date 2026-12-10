@@ -118,7 +118,7 @@ class FakeGitHub:
 def release_fixture(tmp_path: Path) -> tuple[Path, dict, FakeGitHub]:
     (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.0.0"\n')
     (tmp_path / "packaging").mkdir()
-    (tmp_path / "packaging/standalone.toml").write_text('core_version = "0.20.22"\n')
+    (tmp_path / "packaging/standalone.toml").write_text('core_version = "0.22.2"\n')
     for args in (
         ["init", "-q"],
         ["add", "pyproject.toml"],
@@ -179,7 +179,7 @@ def make_artifacts(root: Path) -> None:
             "schema_version": 1,
             "product": "dcc-mcp-obs-standalone",
             "version": "1.0.0",
-            "core_version": "0.20.22",
+            "core_version": "0.22.2",
             "platform": platform,
             "files": [
                 {
