@@ -77,6 +77,8 @@ Re-run the generator after changing the catalog.
 - Start, stop, pause, and resume recording with an optional per-run output directory
 - Typed streaming, replay-buffer, virtual-camera, and named-output controls
 - Reviewed source/input/property/filter contracts plus exact audio and media controls
+- Profile and scene-collection readback and selection, plus allowlisted hotkeys
+- Operator status and bounded program-frame capture
 - A separate typed status readback after every mutation
 - Stable redacted errors, bounded UI dispatch, and exact-instance drift rejection
 
@@ -94,7 +96,7 @@ shipped tools only after their typed contracts land.
 
 ## Full-control roadmap
 
-- [Profiles, scene collections, bounded hotkeys, screenshots, and operator status](https://github.com/dcc-mcp/dcc-mcp-obs/issues/3)
+- [Remaining source screenshot support](https://github.com/dcc-mcp/dcc-mcp-obs/issues/3)
 - [Disposable real-OBS acceptance](docs/real-obs-acceptance.md)
 
 ## Requirements
