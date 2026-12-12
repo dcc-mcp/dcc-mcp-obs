@@ -52,6 +52,18 @@ OBS WebSocket 只承担鉴权传输，不提供不受限制的 raw request 或�
 
 ## 安装
 
+Agent 的标准安装流程使用 `dccmcp` CLI。先按
+[CLI 官方安装指南](https://github.com/dcc-mcp/dcc-mcp-cli#install) 安装，再启用 OBS：
+
+```console
+dccmcp install --dcc-type obs
+dccmcp wait-ready --dcc-type obs
+```
+
+CLI 规划器会返回本适配器专属的 runbook，不会静默修改 OBS 插件目录。下文的手工
+Release 包和 Python 安装路径仅作为管理 shared runtime 或 Python 包的操作者补充方案，
+不是 Agent 的标准安装路径。
+
 下载并解压对应平台的 `*-runtime.zip`。先查看零修改计划，再显式批准安装：
 
 ```powershell
