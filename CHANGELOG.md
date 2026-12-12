@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0](https://github.com/dcc-mcp/dcc-mcp-obs/compare/v1.5.2...v1.6.0) (2026-12-12)
+
+
+### Features
+
+* refresh DCC Buddy branding for OBS Studio ([682b318](https://github.com/dcc-mcp/dcc-mcp-obs/commit/682b318b6ffe734d3c9335c20d55b8b50511b612))
+* refresh DCC Buddy branding for OBS Studio ([7104ad4](https://github.com/dcc-mcp/dcc-mcp-obs/commit/7104ad4a8173ea2e49258f7521d563883b53356c))
+
+
+### Bug Fixes
+
+* align OBS menu and generated quickstart guidance ([2e7b89d](https://github.com/dcc-mcp/dcc-mcp-obs/commit/2e7b89d21e15ba0526f686a8e7378e62dead473f))
+* launch OBS Studio from its binary directory ([#84](https://github.com/dcc-mcp/dcc-mcp-obs/issues/84)) ([4836726](https://github.com/dcc-mcp/dcc-mcp-obs/commit/4836726140c122d338bc8085616a59903de8fea9))
+* require dcc-mcp-core 0.22.2 for the shared registry ([#91](https://github.com/dcc-mcp/dcc-mcp-obs/issues/91)) ([8168fbc](https://github.com/dcc-mcp/dcc-mcp-obs/commit/8168fbc2fe766fcac81cabd1b4aefd765943888a))
+
 ## [1.5.2](https://github.com/dcc-mcp/dcc-mcp-obs/compare/v1.5.1...v1.5.2) (2026-10-17)
 
 
