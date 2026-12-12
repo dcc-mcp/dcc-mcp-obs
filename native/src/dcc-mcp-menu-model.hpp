@@ -7,7 +7,7 @@
 
 namespace dcc_mcp_obs {
 
-inline constexpr std::string_view kDccMcpMenuTitle = "DCC MCP";
+inline constexpr std::string_view kDccMcpMenuTitle = "DCC Buddy";
 inline constexpr std::string_view kDccMcpMenuObjectName = "dccMcpObsMenu";
 
 enum class DccMcpMenuAction {
@@ -28,7 +28,7 @@ inline constexpr std::array<DccMcpMenuEntry, 4> kDccMcpMenuEntries = {{
 	{DccMcpMenuAction::ServerStatus, "serverStatus", "Server Status...", false},
 	{DccMcpMenuAction::AddAgentInputOverlay, "addAgentInputOverlay", "Add Agent Input Overlay", false},
 	{DccMcpMenuAction::OpenGatewayAdmin, "openGatewayAdmin", "Open Gateway Admin", true},
-	{DccMcpMenuAction::About, "about", "About DCC-MCP OBS", true},
+	{DccMcpMenuAction::About, "about", "About DCC Buddy for OBS Studio", true},
 }};
 
 struct DccMcpMenuCallbacks {
@@ -77,7 +77,7 @@ inline std::string format_dcc_mcp_menu_status(const DccMcpMenuStatus &status)
 	const auto activity = [](bool active) {
 		return active ? "Active" : "Inactive";
 	};
-	std::string rendered = "DCC-MCP OBS " + status.plugin_version;
+	std::string rendered = "DCC Buddy for OBS Studio " + status.plugin_version;
 	rendered += "\nNative bridge: ";
 	rendered += status.native_bridge_ready ? "Ready" : "Unavailable";
 	rendered += "\nOBS: " + status.obs_version;

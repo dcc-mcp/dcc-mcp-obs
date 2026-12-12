@@ -1,4 +1,9 @@
-# Install DCC-MCP OBS
+# Install DCC Buddy for OBS Studio
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-obs-icon-dark.svg">
+  <img align="right" src="docs/assets/dcc-buddy-obs-icon.svg" width="32" height="32" alt="">
+</picture>
 
 This is the adapter-maintained runbook consumed by `dccmcp`. The
 recommended release archive contains the shared runtime and adapter wheels,

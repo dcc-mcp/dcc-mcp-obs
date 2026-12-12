@@ -437,7 +437,7 @@ def _remove_legacy_windows_user_plugin(
 
 
 def run(argv: Sequence[str]) -> tuple[int, dict[str, Any]]:
-    parser = argparse.ArgumentParser(description="Install or verify the native DCC-MCP OBS plugin.")
+    parser = argparse.ArgumentParser(description="Install or verify DCC Buddy for OBS Studio")
     parser.add_argument("command", choices=("install", "upgrade", "status", "verify", "uninstall"))
     parser.add_argument("--plugin-archive", type=Path)
     parser.add_argument("--sha256")
