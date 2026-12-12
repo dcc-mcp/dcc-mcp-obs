@@ -38,7 +38,7 @@
   },
   "name": "dcc-mcp-obs",
   "displayName": "DCC Buddy for OBS Studio",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "author": "Long Hao",
   "website": "https://github.com/dcc-mcp/dcc-mcp-obs",
   "email": "hal.long@outlook.com"
