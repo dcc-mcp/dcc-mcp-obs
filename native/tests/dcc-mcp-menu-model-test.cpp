@@ -15,7 +15,7 @@ int main()
 	using dcc_mcp_obs::DccMcpMenuCallbacks;
 	using dcc_mcp_obs::DccMcpMenuStatus;
 
-	CHECK(dcc_mcp_obs::kDccMcpMenuTitle == std::string_view("DCC MCP"));
+	CHECK(dcc_mcp_obs::kDccMcpMenuTitle == std::string_view("DCC Buddy"));
 	CHECK(dcc_mcp_obs::kDccMcpMenuObjectName == std::string_view("dccMcpObsMenu"));
 	CHECK(dcc_mcp_obs::kDccMcpMenuEntries.size() == 4);
 	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[0].action == DccMcpMenuAction::ServerStatus);
@@ -28,7 +28,7 @@ int main()
 	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[2].label == std::string_view("Open Gateway Admin"));
 	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[2].separator_before);
 	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[3].action == DccMcpMenuAction::About);
-	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[3].label == std::string_view("About DCC-MCP OBS"));
+	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[3].label == std::string_view("About DCC Buddy for OBS Studio"));
 	CHECK(dcc_mcp_obs::kDccMcpMenuEntries[3].separator_before);
 
 	std::set<std::string_view> ids;
@@ -45,7 +45,7 @@ int main()
 	status.replay_buffer_active = true;
 	status.virtual_camera_active = false;
 	const std::string rendered = dcc_mcp_obs::format_dcc_mcp_menu_status(status);
-	CHECK(rendered.find("DCC-MCP OBS 1.1.0") != std::string::npos);
+	CHECK(rendered.find("DCC Buddy for OBS Studio 1.1.0") != std::string::npos);
 	CHECK(rendered.find("Native bridge: Ready") != std::string::npos);
 	CHECK(rendered.find("OBS: 32.2.1") != std::string::npos);
 	CHECK(rendered.find("Scene: RL - The Bazaar") != std::string::npos);

@@ -1,8 +1,15 @@
-# dcc-mcp-obs
+# DCC Buddy for OBS Studio
 
-Native, typed OBS Studio control for the DCC-MCP ecosystem.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-obs-dark.svg">
+    <img src="docs/assets/dcc-buddy-obs.svg" alt="DCC Buddy for OBS Studio" width="600">
+  </picture>
+</p>
 
-This product is an OBS plugin plus a DCC-MCP sidecar. The C++ plugin runs
+Native, typed OBS Studio control for the DCC Buddy ecosystem.
+
+This product is an OBS plugin plus a DCC Buddy sidecar. The C++ plugin runs
 inside the exact OBS process, owns host lifecycle and UI-thread dispatch, and
 registers bounded vendor requests through the official OBS WebSocket 5.x API.
 The out-of-process sidecar exposes those contracts through MCP, the Gateway,
@@ -16,7 +23,7 @@ script or raw WebSocket tool.
 <!-- dcc-mcp-agent-quickstart:start -->
 ## Use OBS Studio with AI agents
 
-Install the official DCC-MCP Agent Skill. Codex users can use the native plugin
+Install the official DCC Buddy Agent Skill. Codex users can use the native plugin
 marketplace:
 
 ```powershell
@@ -44,14 +51,14 @@ The list must include `dcc_type=obs`. If it does not, follow the
 
 <!-- dcc-mcp-coverage-pointer:start -->
 <!-- Generated from dcc-mcp-catalog.yml by scripts/generate_adapter_pointer.py in dcc-mcp/dcc-mcp-core. Do not edit by hand. -->
-## Part of the DCC-MCP host matrix
+## Part of the DCC Buddy host matrix
 
 **dcc-mcp-obs** — Native OBS Studio adapter with exact-process scene and source
 inspection plus typed recording control.
 
-It is one of **49 host adapters** in the DCC-MCP catalog. Every adapter speaks the same
-MCP protocol and builds on the same core runtime contract; each one exposes the tools
-its own host needs on top of that.
+It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
+same MCP protocol and builds on the same core runtime contract; each one exposes the
+tools its own host needs on top of that.
 
 - [All host adapters and install metadata](https://dcc-mcp.github.io/ecosystem)
 - [Host matrix on the core README](https://github.com/dcc-mcp/dcc-mcp-core#readme)
@@ -71,7 +78,7 @@ Re-run the generator after changing the catalog.
 - Exact Windows PID/HWND window-capture source creation and readback
   preview/program operations with verified readback
 - A built-in privacy-safe Agent keyboard/mouse activity overlay source
-- A native top-level `DCC MCP` menu for status, overlay setup, Gateway Admin,
+- A native top-level `DCC Buddy` menu for status, overlay setup, Gateway Admin,
   and plugin information
 - Recording status
 - Start, stop, pause, and resume recording with an optional per-run output directory
@@ -223,7 +230,7 @@ it to use the current OBS profile recording directory. Application/run IDs and
 an expected source/PID/HWND can be supplied and are returned in typed status;
 start fails closed when an expected window binding no longer matches.
 
-The native plugin adds a top-level `DCC MCP` menu to OBS. `Server Status...`
+The native plugin adds a top-level `DCC Buddy` menu to OBS. `Server Status...`
 shows the exact plugin and OBS versions, bridge readiness, active outputs, and
 current scene. `Add Agent Input Overlay` attaches the shared built-in source to
 the current scene. `Open Gateway Admin` opens only the loopback Gateway URL
@@ -237,7 +244,7 @@ and then asks the OBS frontend to exit normally. Callers verify process and
 plugin-instance disappearance outside the closed connection.
 
 OBS control is native-plugin/WebSocket first. Unsupported visual-only actions
-may use DCC-MCP `ui-control` with project-owned DCC-CUA only after exact PID
+may use DCC Buddy `ui-control` with project-owned DCC-CUA only after exact PID
 and HWND binding, a fresh snapshot, and post-action readback. There is no
 generic Computer Use fallback.
 

@@ -119,7 +119,7 @@ void show_dcc_mcp_server_status()
 			status.scene_name = name;
 		obs_source_release(scene);
 	}
-	QMessageBox::information(obs_main_window(), QStringLiteral("DCC-MCP OBS — Server Status"),
+	QMessageBox::information(obs_main_window(), QStringLiteral("DCC Buddy for OBS Studio — Server Status"),
 				 QString::fromStdString(dcc_mcp_obs::format_dcc_mcp_menu_status(status)));
 }
 
@@ -127,7 +127,7 @@ void add_agent_input_overlay_from_menu()
 {
 	auto *scene = obs_frontend_get_current_scene();
 	if (scene == nullptr) {
-		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC-MCP OBS"),
+		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC Buddy for OBS Studio"),
 				     QStringLiteral("No current OBS scene is available."));
 		return;
 	}
@@ -135,7 +135,7 @@ void add_agent_input_overlay_from_menu()
 	const std::string scene_name = name != nullptr ? name : "";
 	obs_source_release(scene);
 	if (scene_name.empty()) {
-		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC-MCP OBS"),
+		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC Buddy for OBS Studio"),
 				     QStringLiteral("The current OBS scene has no stable name."));
 		return;
 	}
@@ -147,12 +147,12 @@ void add_agent_input_overlay_from_menu()
 	if (result != nullptr)
 		obs_data_release(result);
 	if (!accepted) {
-		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC-MCP OBS"),
+		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC Buddy for OBS Studio"),
 				     QStringLiteral("Could not add the Agent Input Overlay: %1")
 					     .arg(error.isEmpty() ? QStringLiteral("OBS_REQUEST_FAILED") : error));
 		return;
 	}
-	QMessageBox::information(obs_main_window(), QStringLiteral("DCC-MCP OBS"),
+	QMessageBox::information(obs_main_window(), QStringLiteral("DCC Buddy for OBS Studio"),
 				 QStringLiteral("Agent Input Overlay is attached to scene “%1”.")
 					 .arg(QString::fromStdString(scene_name)));
 }
@@ -173,16 +173,16 @@ void open_dcc_mcp_gateway_admin()
 {
 	const QUrl url(QStringLiteral("http://127.0.0.1:%1/admin?panel=instances").arg(gateway_admin_port()));
 	if (!QDesktopServices::openUrl(url))
-		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC-MCP OBS"),
+		QMessageBox::warning(obs_main_window(), QStringLiteral("DCC Buddy for OBS Studio"),
 				     QStringLiteral("The Gateway Admin URL could not be opened."));
 }
 
 void show_dcc_mcp_about()
 {
 	QMessageBox::information(
-		obs_main_window(), QStringLiteral("About DCC-MCP OBS"),
+		obs_main_window(), QStringLiteral("About DCC Buddy for OBS Studio"),
 		QStringLiteral(
-			"DCC-MCP OBS %1\n\nNative typed OBS control, Agent input presentation, and exact lifecycle verification.")
+			"DCC Buddy for OBS Studio %1\n\nNative typed OBS control, Agent input presentation, and exact lifecycle verification.")
 			.arg(QString::fromUtf8(kPluginVersion)));
 }
 
@@ -205,7 +205,7 @@ void install_dcc_mcp_menu(void *)
 		g_dcc_mcp_menu = std::make_unique<dcc_mcp_obs::DccMcpMenu>(main_window, std::move(callbacks));
 	}
 	if (!g_dcc_mcp_menu->install())
-		blog(LOG_WARNING, "dcc-mcp-obs could not register the DCC MCP menu");
+		blog(LOG_WARNING, "dcc-mcp-obs could not register the DCC Buddy menu");
 }
 
 void remove_dcc_mcp_menu(void *)
@@ -3561,7 +3561,7 @@ void unregister_vendor_requests()
 
 const char *obs_module_description(void)
 {
-	return "Native typed DCC-MCP control bridge for OBS Studio";
+	return "Native typed DCC Buddy control bridge for OBS Studio";
 }
 
 bool obs_module_load(void)
