@@ -384,7 +384,9 @@ def test_handoff_outputs_and_permission_graph_are_exact() -> None:
     }
     action_job = please["jobs"]["release-please"]
     assert action_job["steps"][0]["id"] == "release"
-    assert action_job["steps"][0]["with"] == {"token": "${{ secrets.PERSONAL_ACCESS_TOKEN || github.token }}"}
+    assert action_job["steps"][0]["with"] == {
+        "token": "${{ secrets.PERSONAL_ACCESS_TOKEN || github.token }}"
+    }
     for public, action in outputs.items():
         assert action_job["outputs"][public] == f"${{{{ steps.release.outputs.{action} }}}}"
         assert (
