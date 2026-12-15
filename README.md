@@ -114,6 +114,28 @@ wheel; the shared runtime owns the process environment.
 
 ## Install
 
+The supported agent workflow is the `dccmcp` CLI. Install it through the
+[official CLI installation guide](https://github.com/dcc-mcp/dcc-mcp-cli#install),
+start the CLI before attaching an OBS instance, then resolve the adapter and read
+its [install runbook](install.md):
+
+```console
+dccmcp install --dcc-type obs
+```
+
+This command only returns the adapter-owned [install runbook](install.md). It does
+not install the adapter or modify the OBS plugin directory. Complete the runbook
+steps first — download the runtime archive, review the zero-mutation plan, and
+install the wheels and native plugin as shown below. Only then check readiness:
+
+```console
+dccmcp wait-ready --dcc-type obs
+```
+
+The older Python-installer and release-wrapper paths below are host-side
+supplements for operators who manage a shared runtime or a Python package
+directly; they are not the standard agent installation path.
+
 Download and extract the matching `*-runtime` archive from the GitHub Release.
 It contains the shared runtime and adapter wheels, manifests, the exact native
 plugin bundle, and a manifest-verifying installer. Agents can inspect a

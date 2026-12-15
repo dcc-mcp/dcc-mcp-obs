@@ -124,7 +124,16 @@ def test_pyoxidizer_contract_bundles_adapter_and_dependencies() -> None:
     builder = (ROOT / "tools/build_standalone.py").read_text(encoding="utf-8")
     assert '"build",\n            "--release"' in builder
     standalone = tomllib.loads((ROOT / "packaging/standalone.toml").read_text(encoding="utf-8"))
-    assert standalone["core_version"] == "0.20.22"
+    assert standalone["core_version"] == "0.22.2"
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    floor = next(
+        dep.split(">=", 1)[1].split(",", 1)[0]
+        for dep in pyproject["project"]["dependencies"]
+        if dep.startswith("dcc-mcp-core>=")
+    )
+    assert tuple(map(int, standalone["core_version"].split("."))) >= tuple(
+        map(int, floor.split("."))
+    )
 
 
 def test_standalone_archive_preserves_full_semantic_version(tmp_path: Path, monkeypatch) -> None:
