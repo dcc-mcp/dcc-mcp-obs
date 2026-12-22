@@ -546,10 +546,11 @@ def test_native_window_rebind_is_transactional_and_owns_the_stored_identity() ->
     assert '"expectedWindowHandle"' in source
     assert '"expectedWindowTitle"' in source
     assert "classify_rebind_ownership" in source
-    assert "OBS_WINDOW_STALE_IDENTITY" in source
-    assert "OBS_WINDOW_REBIND_MISMATCH" in source
-    assert "stale_persisted_identity" in source
-    assert "target_identity_mismatch" in source
+    assert "stored_process_state" in source
+    assert "stored_process_id" in source
+    assert "stored_process_created" in source
+    assert "RebindProcessState::Exited" in source
+    assert "ownership == dcc_mcp_obs::RebindOwnership::Mismatch" in source
     assert "obs_data_apply(settings, previous_settings)" in source
     assert "obs_source_update(source, previous_settings)" in source
 
