@@ -47,13 +47,15 @@ readback fails.
 When the stored binding identity differs from the caller's expected identity,
 the plugin uses the source's persisted selector and process identity as the
 authoritative record of the old window. It accepts a restart when the window
-class and executable are unchanged and the persisted old process has exited or
-been replaced (verified with the process creation time so a recycled Windows PID
-does not pass). A legitimate restart updates the existing source; any ambiguous
-or mismatched ownership fails closed with `OBS_WINDOW_REBIND_MISMATCH` or
-`OBS_WINDOW_STALE_IDENTITY` and an `errorDetail` of `target_identity_mismatch`
-or `stale_persisted_identity` so callers can distinguish an unrecoverable target
-mismatch from a stale persisted binding without falling back to source creation.
+class and executable are unchanged and the persisted old process is confirmed
+exited or replaced (verified with the process creation time so a recycled
+Windows PID does not pass). A legitimate restart updates the existing source;
+any ambiguous or mismatched ownership fails closed with
+`OBS_WINDOW_REBIND_MISMATCH` and an `errorDetail` of
+`target_identity_mismatch` without falling back to source creation. The
+native `OBS_WINDOW_STALE_IDENTITY` / `stale_persisted_identity` pair remains in
+the public error contract only for compatibility with older plugin versions and
+bridge-layer callers; it is no longer emitted by the current rebind path.
 
 Metadata readback cannot prove that OBS is rendering useful pixels. Call
 `capture_program_frame` after binding validation and before every long

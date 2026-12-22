@@ -65,8 +65,8 @@ int main()
 	CHECK(std::strcmp(dcc_mcp_obs::rebind_ownership_detail(RebindOwnership::StaleIdentity),
 			  "stale_persisted_identity") == 0);
 
-	// Ambiguous OpenProcess failure (e.g. ERROR_ACCESS_DENIED) and still-live
-	// old process (including Windows PID reuse) must fail closed.
+	// Ambiguous process probes (OpenProcess or GetExitCodeProcess failure) and
+	// a still-live old process (including Windows PID reuse) must fail closed.
 	CHECK(classify_rebind_ownership(settings, expected, actual, RebindProcessState::Ambiguous) ==
 	      RebindOwnership::Mismatch);
 	CHECK(classify_rebind_ownership(settings, expected, actual, RebindProcessState::Alive) ==

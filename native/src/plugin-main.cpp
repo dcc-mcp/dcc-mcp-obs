@@ -1064,7 +1064,11 @@ dcc_mcp_obs::RebindProcessState stored_process_state(uint32_t stored_process_id,
 		return GetLastError() == ERROR_INVALID_PARAMETER ? dcc_mcp_obs::RebindProcessState::Exited
 								 : dcc_mcp_obs::RebindProcessState::Ambiguous;
 	DWORD exit_code = 0;
-	if (!GetExitCodeProcess(process, &exit_code) || exit_code != STILL_ACTIVE) {
+	if (!GetExitCodeProcess(process, &exit_code)) {
+		CloseHandle(process);
+		return dcc_mcp_obs::RebindProcessState::Ambiguous;
+	}
+	if (exit_code != STILL_ACTIVE) {
 		CloseHandle(process);
 		return dcc_mcp_obs::RebindProcessState::Exited;
 	}
@@ -1091,6 +1095,9 @@ dcc_mcp_obs::RebindOwnership classify_rebind_ownership(obs_data_t *settings, con
 								      dcc_mcp_obs::RebindProcessState::Ambiguous);
 	if (ownership != dcc_mcp_obs::RebindOwnership::StaleIdentity)
 		return ownership;
+	if (parsed.stored_process_id <= 0 ||
+	    parsed.stored_process_id > static_cast<int64_t>(std::numeric_limits<uint32_t>::max()))
+		return dcc_mcp_obs::RebindOwnership::Mismatch;
 	return dcc_mcp_obs::classify_rebind_ownership(
 		parsed, expected_view, actual_view,
 		stored_process_state(static_cast<uint32_t>(parsed.stored_process_id),
