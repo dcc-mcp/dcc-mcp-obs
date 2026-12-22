@@ -40,8 +40,20 @@ or arbitrary window command.
 must provide both the stored old PID/HWND/title identity and a fresh identity
 returned by candidate discovery. The native plugin validates ownership from
 private source metadata even when the old process has exited, validates the
-new live window immediately before mutation, and restores the prior settings
-if exact readback fails.
+new live window immediately before mutation, reconciles the persisted binding
+metadata with the new live window, and restores the prior settings if exact
+readback fails.
+
+When the stored binding identity differs from the caller's expected identity,
+the plugin uses the source's persisted selector and process identity as the
+authoritative record of the old window. It accepts a restart when the window
+class and executable are unchanged and the persisted old process has exited or
+been replaced (verified with the process creation time so a recycled Windows PID
+does not pass). A legitimate restart updates the existing source; any ambiguous
+or mismatched ownership fails closed with `OBS_WINDOW_REBIND_MISMATCH` or
+`OBS_WINDOW_STALE_IDENTITY` and an `errorDetail` of `target_identity_mismatch`
+or `stale_persisted_identity` so callers can distinguish an unrecoverable target
+mismatch from a stale persisted binding without falling back to source creation.
 
 Metadata readback cannot prove that OBS is rendering useful pixels. Call
 `capture_program_frame` after binding validation and before every long
