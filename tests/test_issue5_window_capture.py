@@ -545,7 +545,11 @@ def test_native_window_rebind_is_transactional_and_owns_the_stored_identity() ->
     assert '"expectedProcessId"' in source
     assert '"expectedWindowHandle"' in source
     assert '"expectedWindowTitle"' in source
-    assert "stored_window_capture_identity_matches" in source
+    assert "classify_rebind_ownership" in source
+    assert "OBS_WINDOW_STALE_IDENTITY" in source
+    assert "OBS_WINDOW_REBIND_MISMATCH" in source
+    assert "stale_persisted_identity" in source
+    assert "target_identity_mismatch" in source
     assert "obs_data_apply(settings, previous_settings)" in source
     assert "obs_source_update(source, previous_settings)" in source
 

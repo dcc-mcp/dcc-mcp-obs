@@ -412,12 +412,14 @@ void set_identity(obs_data_t *data, uint64_t event_sequence)
 	obs_data_set_int(data, "eventSequence", static_cast<long long>(event_sequence));
 }
 
-void set_error(obs_data_t *data, const char *code)
+void set_error(obs_data_t *data, const char *code, const char *detail = nullptr)
 {
 	const uint64_t event_sequence = g_event_sequence.fetch_add(1) + 1;
 	set_identity(data, event_sequence);
 	obs_data_set_bool(data, "ok", false);
 	obs_data_set_string(data, "errorCode", code);
+	if (detail != nullptr && *detail != '\0')
+		obs_data_set_string(data, "errorDetail", detail);
 }
 
 bool append_scene_item(obs_scene_t *, obs_sceneitem_t *item, void *private_data)
@@ -1015,25 +1017,89 @@ bool window_capture_settings_match(obs_data_t *settings, const UiState &state, c
 					   window_capture_method_value(state.window_capture.capture_method));
 }
 
-bool stored_window_capture_identity_matches(obs_data_t *settings, const WindowCaptureBinding &expected)
-{
-	return settings != nullptr &&
-	       std::string(obs_data_get_string(settings, "_dcc_binding_schema")) == kWindowBindingSchema &&
-	       obs_data_get_int(settings, "_dcc_process_id") == expected.process_id &&
-	       obs_data_get_int(settings, "_dcc_window_handle") == static_cast<long long>(expected.window_handle) &&
-	       std::string(obs_data_get_string(settings, "_dcc_window_title")) == expected.window_title &&
-	       obs_data_get_int(settings, "_dcc_process_created") > 0 &&
-	       !std::string(obs_data_get_string(settings, "_dcc_window_class")).empty() &&
-	       !std::string(obs_data_get_string(settings, "_dcc_executable")).empty() &&
-	       !std::string(obs_data_get_string(settings, "window")).empty();
-}
-
 bool stored_window_capture_configuration_matches(obs_data_t *settings, const UiState &state)
 {
 	return settings != nullptr && obs_data_get_bool(settings, "cursor") == state.window_capture.capture_cursor &&
 	       obs_data_get_bool(settings, "client_area") == state.window_capture.client_area &&
 	       obs_data_get_bool(settings, "capture_audio") == state.window_capture.capture_audio &&
 	       obs_data_get_int(settings, "method") == window_capture_method_value(state.window_capture.capture_method);
+}
+
+enum class RebindOwnership {
+	Match,
+	StaleIdentity,
+	Mismatch,
+};
+
+const char *rebind_ownership_detail(RebindOwnership ownership)
+{
+	switch (ownership) {
+	case RebindOwnership::Match:
+		return "";
+	case RebindOwnership::StaleIdentity:
+		return "stale_persisted_identity";
+	case RebindOwnership::Mismatch:
+		return "target_identity_mismatch";
+	}
+	return "";
+}
+
+// A restart is legitimate only when the binding metadata itself names the old
+// window and both the old and new processes belong to the same executable.
+// Any other divergence is a genuine target mismatch and must fail closed.
+RebindOwnership classify_rebind_ownership(obs_data_t *settings, const WindowCaptureBinding &expected,
+					  const ValidatedWindowBinding &actual)
+{
+	if (settings == nullptr ||
+	    std::string(obs_data_get_string(settings, "_dcc_binding_schema")) != kWindowBindingSchema ||
+	    obs_data_get_int(settings, "_dcc_process_created") <= 0)
+		return RebindOwnership::Mismatch;
+	const char *stored_class_value = obs_data_get_string(settings, "_dcc_window_class");
+	const char *stored_executable_value = obs_data_get_string(settings, "_dcc_executable");
+	const char *stored_selector_value = obs_data_get_string(settings, "window");
+	if (stored_class_value == nullptr || stored_executable_value == nullptr || stored_selector_value == nullptr)
+		return RebindOwnership::Mismatch;
+	const std::string stored_class = stored_class_value;
+	const std::string stored_executable = stored_executable_value;
+	const std::string stored_selector = stored_selector_value;
+	if (stored_class.empty() || stored_executable.empty() || stored_selector.empty() ||
+	    _stricmp(stored_executable.c_str(), actual.executable.c_str()) != 0)
+		return RebindOwnership::Mismatch;
+
+	const bool same_pid = obs_data_get_int(settings, "_dcc_process_id") ==
+			      static_cast<long long>(expected.process_id);
+	const bool same_handle = obs_data_get_int(settings, "_dcc_window_handle") ==
+				 static_cast<long long>(expected.window_handle);
+	const char *stored_title_value = obs_data_get_string(settings, "_dcc_window_title");
+	const bool same_title = stored_title_value != nullptr &&
+				std::string(stored_title_value) == expected.window_title;
+	if (same_pid && same_handle && same_title)
+		return RebindOwnership::Match;
+
+	const bool same_class = stored_class == actual.window_class;
+	const bool same_selector = stored_selector == actual.selector;
+	if (!same_pid || !same_handle || !same_title || !same_class || !same_selector)
+		return RebindOwnership::Mismatch;
+
+	HANDLE stale_process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, expected.process_id);
+	if (stale_process == nullptr)
+		return RebindOwnership::StaleIdentity;
+	uint64_t stale_created = 0;
+	std::string stale_executable;
+	const bool stale_identity_read = read_process_identity(stale_process, stale_created, stale_executable);
+	DWORD exit_code = 0;
+	const bool stale_exited = !GetExitCodeProcess(stale_process, &exit_code) || exit_code != STILL_ACTIVE;
+	CloseHandle(stale_process);
+	if (stale_exited ||
+	    (stale_identity_read && _stricmp(stale_executable.c_str(), actual.executable.c_str()) == 0 &&
+	     stale_created != actual.process_created))
+		return RebindOwnership::StaleIdentity;
+	return RebindOwnership::Mismatch;
+}
+
+const char *rebind_error_code(RebindOwnership ownership)
+{
+	return ownership == RebindOwnership::StaleIdentity ? "OBS_WINDOW_STALE_IDENTITY" : "OBS_WINDOW_REBIND_MISMATCH";
 }
 #endif
 
@@ -1704,20 +1770,21 @@ void execute_ui_operation(void *private_data)
 			if (scene != nullptr)
 				obs_scene_enum_items(scene, find_scene_source_item, &match);
 			auto *settings = source == nullptr ? nullptr : obs_source_get_settings(source);
-			const bool source_owned =
+			const RebindOwnership ownership =
 				source != nullptr && std::string(obs_source_get_id(source)) == "window_capture" &&
-				match.count == 1 && match.item != nullptr &&
-				stored_window_capture_identity_matches(settings, state->expected_window_capture) &&
-				stored_window_capture_configuration_matches(settings, *state) &&
-				obs_sceneitem_visible(match.item) == state->enabled;
+						match.count == 1 && match.item != nullptr &&
+						stored_window_capture_configuration_matches(settings, *state) &&
+						obs_sceneitem_visible(match.item) == state->enabled
+					? classify_rebind_ownership(settings, state->expected_window_capture, actual)
+					: RebindOwnership::Mismatch;
 			if (scene_source == nullptr)
 				set_error(result, "OBS_SCENE_NOT_FOUND");
 			else if (source == nullptr)
 				set_error(result, "OBS_SOURCE_NOT_FOUND");
 			else if (match.count > 1)
 				set_error(result, "OBS_TARGET_AMBIGUOUS");
-			else if (!source_owned)
-				set_error(result, "OBS_WINDOW_IDENTITY_DRIFT");
+			else if (ownership != RebindOwnership::Match)
+				set_error(result, rebind_error_code(ownership), rebind_ownership_detail(ownership));
 			else if (!state->gate.claim_mutation(state->deadline))
 				set_error(result, "OBS_UI_TIMEOUT");
 			else if (!exact_window_is_still_live(state->window_capture, actual))
