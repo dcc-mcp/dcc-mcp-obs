@@ -35,7 +35,7 @@ WindowRebindSettings persisted_settings()
 
 WindowRebindExpected restarted_expected()
 {
-	return WindowRebindExpected{300, 400, "New Title"};
+	return WindowRebindExpected{100, 400, "New Title"};
 }
 
 WindowRebindActual matching_actual()
@@ -130,7 +130,7 @@ int main()
 	WindowRebindSettings encoded = settings;
 	encoded.stored_window_title = "A:B#C";
 	encoded.stored_selector = dcc_mcp_obs::encode_window_rebind_selector("A:B#C", "UnrealWindow", "Wukong.exe");
-	const WindowRebindExpected encoded_expected{300, 400, "New Title"};
+	const WindowRebindExpected encoded_expected{100, 400, "New Title"};
 	CHECK(classify_rebind_ownership(encoded, encoded_expected, actual, fixed_probe(RebindProcessState::Exited)) ==
 	      RebindOwnership::StaleIdentity);
 	WindowRebindSettings wrong_encoded = encoded;
@@ -138,14 +138,37 @@ int main()
 	CHECK(classify_rebind_ownership(wrong_encoded, encoded_expected, actual,
 					fixed_probe(RebindProcessState::Exited)) == RebindOwnership::Mismatch);
 
-	// The persisted binding is authoritative when OBS state metadata and the
-	// source's private binding have drifted: an exited old process and a live
-	// new window with matching executable/class still authorize staleness.
-	const WindowRebindExpected drifted_expected{900, 999, "Unrelated Title"};
-	CHECK(classify_rebind_ownership(settings, drifted_expected, actual, fixed_probe(RebindProcessState::Exited)) ==
+	// The caller's expected identity may be a stale snapshot of the persisted
+	// predecessor: relating by old PID, old HWND, or old title all authorize
+	// checking the old process liveness; a completely unrelated expected
+	// identity cannot replace the persisted binding.
+	probe_calls = 0;
+	CHECK(classify_rebind_ownership(settings, WindowRebindExpected{100, 999, "New Title"}, actual,
+					fixed_probe(RebindProcessState::Exited, &probe_calls)) ==
 	      RebindOwnership::StaleIdentity);
+	CHECK(classify_rebind_ownership(settings, WindowRebindExpected{900, 200, "New Title"}, actual,
+					fixed_probe(RebindProcessState::Exited, &probe_calls)) ==
+	      RebindOwnership::StaleIdentity);
+	CHECK(classify_rebind_ownership(settings, WindowRebindExpected{900, 999, "Old Title"}, actual,
+					fixed_probe(RebindProcessState::Exited, &probe_calls)) ==
+	      RebindOwnership::StaleIdentity);
+	CHECK(probe_calls == 3);
+	CHECK(classify_rebind_ownership(settings, WindowRebindExpected{100, 999, "New Title"}, actual,
+					fixed_probe(RebindProcessState::Alive)) == RebindOwnership::Mismatch);
+
+	const WindowRebindExpected drifted_expected{900, 999, "Unrelated Title"};
+	probe_calls = 0;
+	CHECK(classify_rebind_ownership(settings, drifted_expected, actual,
+					fixed_probe(RebindProcessState::Exited, &probe_calls)) ==
+	      RebindOwnership::Mismatch);
+	CHECK(probe_calls == 0);
 	CHECK(classify_rebind_ownership(settings, drifted_expected, actual, fixed_probe(RebindProcessState::Alive)) ==
 	      RebindOwnership::Mismatch);
+
+	// A missing probe callback must fail closed without an exact match.
+	CHECK(classify_rebind_ownership(settings, expected, actual, RebindProcessProbe{}) == RebindOwnership::Mismatch);
+	CHECK(classify_rebind_ownership(settings, same_expected, actual, RebindProcessProbe{}) ==
+	      RebindOwnership::Match);
 
 	return 0;
 }

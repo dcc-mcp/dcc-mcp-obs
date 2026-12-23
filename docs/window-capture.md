@@ -37,7 +37,7 @@ non-minimized with a positive client area. It never accepts a path, wildcard,
 or arbitrary window command.
 
 `rebind_window_capture_source` updates one existing source in place. The caller
-must provide both the stored old PID/HWND/title identity and a fresh identity
+must provide both the expected old PID/HWND/title snapshot and a fresh identity
 returned by candidate discovery. The native plugin validates ownership from
 private source metadata even when the old process has exited, validates the
 new live window immediately before mutation, reconciles the persisted binding
@@ -46,11 +46,14 @@ readback fails.
 
 When the stored binding identity differs from the caller's expected identity,
 the plugin uses the source's persisted selector and process identity as the
-authoritative record of the old window. It accepts a restart when the window
-class and executable are unchanged and the persisted old process is confirmed
-exited or replaced (verified with the process creation time so a recycled
-Windows PID does not pass). A legitimate restart updates the existing source;
-any ambiguous or mismatched ownership fails closed with
+authoritative record of the old window. The expected snapshot must still relate
+to that persisted predecessor by PID, HWND, or title; a completely unrelated
+expected identity cannot replace the persisted binding. It accepts a restart
+when the window class and executable are unchanged and the persisted old
+process is confirmed exited or replaced (checked with a zero-timeout process
+object wait and process creation time so a recycled Windows PID or an exit code
+of `259` cannot pass). A legitimate restart updates the existing source; any
+ambiguous or mismatched ownership fails closed with
 `OBS_WINDOW_REBIND_MISMATCH` and an `errorDetail` of
 `target_identity_mismatch` without falling back to source creation. The
 native `OBS_WINDOW_STALE_IDENTITY` / `stale_persisted_identity` pair remains in

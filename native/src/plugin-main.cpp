@@ -1053,8 +1053,11 @@ const dcc_mcp_obs::WindowRebindSettings *read_window_rebind_settings(obs_data_t 
 // Inspect the process named by the source's persisted binding metadata rather
 // than the caller's expected identity. A missing process
 // (ERROR_INVALID_PARAMETER) means the old process has exited; any other failure
-// is ambiguous and fails closed. GetProcessTimes creation time distinguishes a
-// recycled Windows PID still hosting the old process from a genuine exit.
+// is ambiguous and fails closed. WaitForSingleObject(0) is authoritative for a
+// signaled process object: GetExitCodeProcess would misclassify a legitimate
+// exit code of STILL_ACTIVE (259) as a live process. GetProcessTimes creation
+// time distinguishes a recycled Windows PID still hosting the old process from
+// a genuine exit.
 dcc_mcp_obs::RebindProcessState stored_process_state(uint32_t stored_process_id, uint64_t stored_process_created)
 {
 	if (stored_process_id == 0 || stored_process_created == 0)
@@ -1063,14 +1066,14 @@ dcc_mcp_obs::RebindProcessState stored_process_state(uint32_t stored_process_id,
 	if (process == nullptr)
 		return GetLastError() == ERROR_INVALID_PARAMETER ? dcc_mcp_obs::RebindProcessState::Exited
 								 : dcc_mcp_obs::RebindProcessState::Ambiguous;
-	DWORD exit_code = 0;
-	if (!GetExitCodeProcess(process, &exit_code)) {
-		CloseHandle(process);
-		return dcc_mcp_obs::RebindProcessState::Ambiguous;
-	}
-	if (exit_code != STILL_ACTIVE) {
+	const DWORD wait_result = WaitForSingleObject(process, 0);
+	if (wait_result == WAIT_OBJECT_0) {
 		CloseHandle(process);
 		return dcc_mcp_obs::RebindProcessState::Exited;
+	}
+	if (wait_result != WAIT_TIMEOUT) {
+		CloseHandle(process);
+		return dcc_mcp_obs::RebindProcessState::Ambiguous;
 	}
 	FILETIME creation{}, exit_time{}, kernel{}, user{};
 	const bool times_read = GetProcessTimes(process, &creation, &exit_time, &kernel, &user) != FALSE;
