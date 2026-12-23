@@ -131,8 +131,8 @@ int main()
 	encoded.stored_window_title = "A:B#C";
 	encoded.stored_selector = dcc_mcp_obs::encode_window_rebind_selector("A:B#C", "UnrealWindow", "Wukong.exe");
 	const WindowRebindExpected encoded_expected{300, 400, "New Title"};
-	CHECK(classify_rebind_ownership(encoded, encoded_expected, actual,
-					fixed_probe(RebindProcessState::Exited)) == RebindOwnership::StaleIdentity);
+	CHECK(classify_rebind_ownership(encoded, encoded_expected, actual, fixed_probe(RebindProcessState::Exited)) ==
+	      RebindOwnership::StaleIdentity);
 	WindowRebindSettings wrong_encoded = encoded;
 	wrong_encoded.stored_selector = "A:B#C:UnrealWindow:Wukong.exe";
 	CHECK(classify_rebind_ownership(wrong_encoded, encoded_expected, actual,
@@ -142,10 +142,10 @@ int main()
 	// source's private binding have drifted: an exited old process and a live
 	// new window with matching executable/class still authorize staleness.
 	const WindowRebindExpected drifted_expected{900, 999, "Unrelated Title"};
-	CHECK(classify_rebind_ownership(settings, drifted_expected, actual,
-					fixed_probe(RebindProcessState::Exited)) == RebindOwnership::StaleIdentity);
-	CHECK(classify_rebind_ownership(settings, drifted_expected, actual,
-					fixed_probe(RebindProcessState::Alive)) == RebindOwnership::Mismatch);
+	CHECK(classify_rebind_ownership(settings, drifted_expected, actual, fixed_probe(RebindProcessState::Exited)) ==
+	      RebindOwnership::StaleIdentity);
+	CHECK(classify_rebind_ownership(settings, drifted_expected, actual, fixed_probe(RebindProcessState::Alive)) ==
+	      RebindOwnership::Mismatch);
 
 	return 0;
 }
