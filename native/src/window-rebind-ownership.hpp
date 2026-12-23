@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace dcc_mcp_obs {
@@ -80,11 +81,15 @@ enum class RebindProcessState {
 	Ambiguous,
 };
 
-// The platform-specific process liveness probe supplies only the observed state.
-// Any failure other than a confirmed exit must fail closed.
+using RebindProcessProbe = std::function<RebindProcessState()>;
+
+// Classify the persisted binding against the caller's expected identity and the
+// live window. Exact matches are accepted without probing the old process; only
+// restart candidates invoke the platform-specific liveness probe. Any failure
+// other than a confirmed exit must fail closed.
 inline RebindOwnership classify_rebind_ownership(const WindowRebindSettings &settings,
 						 const WindowRebindExpected &expected, const WindowRebindActual &actual,
-						 RebindProcessState process_state)
+						 const RebindProcessProbe &probe_process)
 {
 	if (settings.binding_schema != "windows-window-v1" || settings.stored_process_created <= 0 ||
 	    settings.stored_process_id <= 0 || settings.stored_window_handle <= 0 ||
@@ -123,7 +128,7 @@ inline RebindOwnership classify_rebind_ownership(const WindowRebindSettings &set
 										       settings.stored_executable);
 	if (!same_class || !selector_names_persisted_old_window)
 		return RebindOwnership::Mismatch;
-	if (process_state != RebindProcessState::Exited)
+	if (probe_process() != RebindProcessState::Exited)
 		return RebindOwnership::Mismatch;
 	return RebindOwnership::StaleIdentity;
 }

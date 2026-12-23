@@ -1088,20 +1088,17 @@ dcc_mcp_obs::RebindOwnership classify_rebind_ownership(obs_data_t *settings, con
 	dcc_mcp_obs::WindowRebindSettings parsed;
 	if (read_window_rebind_settings(settings, parsed) == nullptr)
 		return dcc_mcp_obs::RebindOwnership::Mismatch;
-	const dcc_mcp_obs::WindowRebindExpected expected_view{expected.process_id, expected.window_handle,
-							      expected.window_title};
-	const dcc_mcp_obs::WindowRebindActual actual_view{actual.window_class, actual.executable};
-	const auto ownership = dcc_mcp_obs::classify_rebind_ownership(parsed, expected_view, actual_view,
-								      dcc_mcp_obs::RebindProcessState::Ambiguous);
-	if (ownership != dcc_mcp_obs::RebindOwnership::StaleIdentity)
-		return ownership;
 	if (parsed.stored_process_id <= 0 ||
 	    parsed.stored_process_id > static_cast<int64_t>(std::numeric_limits<uint32_t>::max()))
 		return dcc_mcp_obs::RebindOwnership::Mismatch;
-	return dcc_mcp_obs::classify_rebind_ownership(
-		parsed, expected_view, actual_view,
-		stored_process_state(static_cast<uint32_t>(parsed.stored_process_id),
-				     static_cast<uint64_t>(parsed.stored_process_created)));
+	const dcc_mcp_obs::WindowRebindExpected expected_view{expected.process_id, expected.window_handle,
+							      expected.window_title};
+	const dcc_mcp_obs::WindowRebindActual actual_view{actual.window_class, actual.executable};
+	const dcc_mcp_obs::RebindProcessProbe probe_process = [&parsed]() {
+		return stored_process_state(static_cast<uint32_t>(parsed.stored_process_id),
+					    static_cast<uint64_t>(parsed.stored_process_created));
+	};
+	return dcc_mcp_obs::classify_rebind_ownership(parsed, expected_view, actual_view, probe_process);
 }
 #endif
 
