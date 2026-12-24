@@ -303,4 +303,6 @@ privacy-safe evidence. See [the acceptance contract](docs/real-obs-acceptance.md
 ## License
 
 GPL-2.0-or-later. The native module links to OBS Studio and vendors the official
-OBS WebSocket plugin API header with its original notice.
+OBS WebSocket plugin API header with its original notice. See
+[the license boundary and bundled notices](docs/licenses.md) for the dependency
+SPDX inventory, distribution notices, and linking obligations.

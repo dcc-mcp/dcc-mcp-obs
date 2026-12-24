@@ -57,6 +57,7 @@ artifacts = ["src/dcc_mcp_obs/skills/**"]
 include = [
   "/README.md",
   "/LICENSE",
+  "/NOTICE.txt",
   "/contracts",
   "/docs",
   "/native",

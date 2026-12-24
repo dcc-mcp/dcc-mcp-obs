@@ -307,6 +307,7 @@ def verify_loaded_native_plugin(archive: Path, *, mapped_files: Sequence[Path]) 
             ):
                 _fail("OBS_ACCEPTANCE_NATIVE_ARTIFACT_MISMATCH")
             expected_sources: set[str] = set()
+            notice_sources: set[str] = set()
             binaries: list[tuple[str, str, str]] = []
             for entry in manifest["files"]:
                 if not isinstance(entry, dict) or set(entry) != {"source", "target", "sha256"}:
@@ -314,8 +315,10 @@ def verify_loaded_native_plugin(archive: Path, *, mapped_files: Sequence[Path]) 
                 source = _safe_zip_name(entry["source"])
                 target = _safe_zip_name(entry["target"])
                 digest = entry["sha256"]
+                is_notice = target.casefold() in {"license", "notice.txt"}
                 if (
                     not source.startswith("payload/")
+                    or (is_notice and source != f"payload/notices/{target}")
                     or source in expected_sources
                     or not isinstance(digest, str)
                     or _SHA256_PATTERN.fullmatch(digest) is None
@@ -325,6 +328,8 @@ def verify_loaded_native_plugin(archive: Path, *, mapped_files: Sequence[Path]) 
                 ):
                     _fail("OBS_ACCEPTANCE_NATIVE_ARTIFACT_MISMATCH")
                 expected_sources.add(source)
+                if is_notice:
+                    notice_sources.add(source)
                 basename = target.rsplit("/", 1)[-1]
                 if basename.casefold() in {
                     "dcc-mcp-obs.dll",
@@ -332,7 +337,12 @@ def verify_loaded_native_plugin(archive: Path, *, mapped_files: Sequence[Path]) 
                     "dcc-mcp-obs",
                 }:
                     binaries.append((source, target, digest))
-            if set(by_name) != {"dcc-mcp-obs-plugin.json", *expected_sources} or len(binaries) != 1:
+            if (
+                set(by_name) != {"dcc-mcp-obs-plugin.json", *expected_sources}
+                or len(binaries) != 1
+                or {source.rsplit("/", 1)[-1].casefold() for source in notice_sources}
+                != {"license", "notice.txt"}
+            ):
                 _fail("OBS_ACCEPTANCE_NATIVE_ARTIFACT_MISMATCH")
             binary_name = binaries[0][1].rsplit("/", 1)[-1]
             matches = [

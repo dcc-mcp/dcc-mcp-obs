@@ -60,6 +60,8 @@ def _copy_runtime(binary: Path, platform: str, plugin_archive: Path | None) -> N
             raise FileNotFoundError(f"native plugin archive does not exist: {plugin_archive}")
         shutil.copy2(plugin_archive, OUTPUT / PLUGIN_NAME)
     shutil.copy2(ROOT / "docs" / "standalone.md", OUTPUT / "README.md")
+    shutil.copy2(ROOT / "LICENSE", OUTPUT / "LICENSE")
+    shutil.copy2(ROOT / "NOTICE.txt", OUTPUT / "NOTICE.txt")
 
 
 def _payload_files() -> list[Path]:

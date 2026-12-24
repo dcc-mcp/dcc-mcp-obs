@@ -503,11 +503,15 @@ def test_live_flow_rejects_plugin_instance_drift(tmp_path: Path) -> None:
 
 
 def test_loaded_native_plugin_must_match_the_packaged_manifest(tmp_path: Path) -> None:
+    root = Path(__file__).resolve().parents[1]
     binary = tmp_path / "loaded" / "dcc-mcp-obs.dll"
     binary.parent.mkdir()
     binary.write_bytes(b"native-plugin")
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
     archive = tmp_path / "dcc-mcp-obs-1.1.0-windows.zip"
+    notices = {
+        f"payload/notices/{name}": (root / name).read_bytes() for name in ("LICENSE", "NOTICE.txt")
+    }
     manifest = {
         "schema_version": 1,
         "product": "dcc-mcp-obs",
@@ -518,12 +522,22 @@ def test_loaded_native_plugin_must_match_the_packaged_manifest(tmp_path: Path) -
                 "source": "payload/bin/64bit/dcc-mcp-obs.dll",
                 "target": "bin/64bit/dcc-mcp-obs.dll",
                 "sha256": digest,
-            }
+            },
+            *(
+                {
+                    "source": source,
+                    "target": source.removeprefix("payload/notices/"),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+                for source, payload in notices.items()
+            ),
         ],
     }
     with zipfile.ZipFile(archive, "w") as package:
         package.writestr("dcc-mcp-obs-plugin.json", json.dumps(manifest))
         package.writestr("payload/bin/64bit/dcc-mcp-obs.dll", b"native-plugin")
+        for source, payload in notices.items():
+            package.writestr(source, payload)
 
     result = verify_loaded_native_plugin(archive, mapped_files=[binary])
 

@@ -1,0 +1,29 @@
+DCC-MCP OBS — Third-party and upstream notices
+
+Repository-owned code, the native OBS plugin, Python adapter, and bundled skill
+scripts are licensed under GPL-2.0-or-later. The full license text is in LICENSE.
+
+Vendored component:
+- native/vendor/obs-websocket-api.h is copied from obsproject/obs-websocket
+  (lib/obs-websocket-api.h at commit
+  1ef34bf48110c2a18184e50e41cd0b1a855e2147).
+  Copyright (C) 2016-2021 Stephane Lepin; Copyright (C) 2020-2022 Kyle Manning.
+  Licensed under GPL-2.0-or-later; original header notice retained.
+
+Upstream components used at build or runtime (not redistributed as modified code
+by this repository; see docs/licenses.md for the full SPDX inventory and URLs):
+- OBS Studio / libobs / obs-frontend-api 31.1.1 — GPL-2.0-or-later
+  (obsproject/obs-studio, COPYING)
+- Qt6 Widgets (obsproject/obs-deps) — LGPL-3.0-only or GPL-2.0-or-later
+- dcc-mcp-core — MIT (dcc-mcp/dcc-mcp-core)
+- dcc-mcp-runtime — MIT (dcc-mcp/dcc-mcp-runtime), when bundled in the
+  shared-runtime distribution
+- psutil — BSD-3-Clause (giampaolo/psutil)
+- websocket-client — Apache-2.0 (websocket-client/websocket-client)
+- CPython (embedded in legacy standalone builds) — PSF-2.0
+
+The native plugin links dynamically against OBS Studio and Qt6; no static
+linking of third-party native libraries is performed. The vendored
+obs-websocket-api.h provides GPL-2.0-or-later `static inline` wrapper
+implementations compiled into this GPL-2.0-or-later native plugin. Bundled
+Python dependencies remain under their own upstream licenses and notices.

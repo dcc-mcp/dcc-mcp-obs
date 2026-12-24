@@ -122,7 +122,7 @@ def test_extracted_bundle_exposes_zero_mutation_agent_install_plan(tmp_path: Pat
     report = json.loads(result.stdout)
     assert report["status"] == "planned"
     assert report["dry_run"] is True
-    assert report["files_verified"] == 8
+    assert report["files_verified"] == 10
     assert report["steps"] == [
         "install-runtime-and-adapter-wheels",
         "install-native-plugin",

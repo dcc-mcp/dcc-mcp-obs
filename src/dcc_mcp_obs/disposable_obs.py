@@ -294,6 +294,7 @@ def materialize_windows_plugin(staged: Path, *, obs_root: Path) -> tuple[Path, .
             relative == ".dcc-mcp-obs-install.json"
             or relative == "bin/64bit/dcc-mcp-obs.dll"
             or relative.startswith("data/")
+            or relative in {"LICENSE", "NOTICE.txt"}
             for relative in relatives
         ]
         if not files or not all(allowed) or "bin/64bit/dcc-mcp-obs.dll" not in relatives:
@@ -304,6 +305,8 @@ def materialize_windows_plugin(staged: Path, *, obs_root: Path) -> tuple[Path, .
                 continue
             if relative == "bin/64bit/dcc-mcp-obs.dll":
                 destination = obs_root / "obs-plugins" / "64bit" / "dcc-mcp-obs.dll"
+            elif relative in {"LICENSE", "NOTICE.txt"}:
+                destination = obs_root / "data" / "obs-plugins" / "dcc-mcp-obs" / relative
             else:
                 destination = obs_root / "data" / "obs-plugins" / "dcc-mcp-obs" / Path(relative[5:])
             destination.parent.mkdir(parents=True, exist_ok=True)
