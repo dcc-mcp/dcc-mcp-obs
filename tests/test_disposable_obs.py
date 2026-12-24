@@ -173,6 +173,8 @@ def test_windows_plugin_mapping_uses_first_party_discovery_paths(tmp_path: Path)
     locale.parent.mkdir(parents=True)
     binary.write_bytes(b"plugin")
     locale.write_text("locale", encoding="utf-8")
+    (staged / "LICENSE").write_text("gpl", encoding="utf-8")
+    (staged / "NOTICE.txt").write_text("notice", encoding="utf-8")
     obs_root = tmp_path / "obs"
     obs_root.mkdir()
 
@@ -180,9 +182,13 @@ def test_windows_plugin_mapping_uses_first_party_discovery_paths(tmp_path: Path)
 
     expected_binary = obs_root / "obs-plugins" / "64bit" / "dcc-mcp-obs.dll"
     expected_locale = obs_root / "data" / "obs-plugins" / "dcc-mcp-obs" / "locale" / "en-US.ini"
-    assert mapped == (expected_binary, expected_locale)
+    expected_license = obs_root / "data" / "obs-plugins" / "dcc-mcp-obs" / "LICENSE"
+    expected_notice = obs_root / "data" / "obs-plugins" / "dcc-mcp-obs" / "NOTICE.txt"
+    assert set(mapped) == {expected_binary, expected_license, expected_locale, expected_notice}
     assert expected_binary.read_bytes() == b"plugin"
     assert expected_locale.read_text(encoding="utf-8") == "locale"
+    assert expected_license.read_text(encoding="utf-8") == "gpl"
+    assert expected_notice.read_text(encoding="utf-8") == "notice"
 
 
 def test_windows_plugin_mapping_rejects_foreign_inventory(tmp_path: Path) -> None:

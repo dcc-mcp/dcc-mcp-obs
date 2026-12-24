@@ -37,10 +37,24 @@ def collect_payload(root: Path, platform: str) -> list[tuple[Path, str]]:
     raise ValueError("unsupported platform")
 
 
-def create_bundle(root: Path, platform: str, version: str, output: Path) -> None:
+def create_bundle(
+    root: Path,
+    platform: str,
+    version: str,
+    output: Path,
+    project_root: Path | None = None,
+) -> None:
     payload = collect_payload(root, platform)
     if not payload:
         raise ValueError("native payload is empty")
+    project_root = project_root or Path(__file__).resolve().parents[1]
+    notices = {
+        "LICENSE": project_root / "LICENSE",
+        "NOTICE.txt": project_root / "NOTICE.txt",
+    }
+    for name, path in notices.items():
+        if not path.is_file():
+            raise ValueError(f"required notice is missing: {name}")
     manifest_files: list[dict[str, object]] = []
     for source, target in payload:
         info = source.lstat()
@@ -52,6 +66,14 @@ def create_bundle(root: Path, platform: str, version: str, output: Path) -> None
                 "source": f"payload/{target}",
                 "target": target,
                 "sha256": hashlib.sha256(data).hexdigest(),
+            }
+        )
+    for name, path in notices.items():
+        manifest_files.append(
+            {
+                "source": f"payload/notices/{name}",
+                "target": name,
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             }
         )
     manifest = {
@@ -67,9 +89,11 @@ def create_bundle(root: Path, platform: str, version: str, output: Path) -> None
             "dcc-mcp-obs-plugin.json",
             json.dumps(manifest, sort_keys=True, separators=(",", ":")),
         )
-        for (source, target), entry in zip(payload, manifest_files, strict=True):
+        for (source, target), entry in zip(payload, manifest_files[: len(payload)], strict=True):
             assert entry["target"] == target
             bundle.write(source, f"payload/{target}")
+        for name, path in notices.items():
+            bundle.write(path, f"payload/notices/{name}")
 
 
 def _tree(root: Path, target_prefix: str) -> list[tuple[Path, str]]:

@@ -50,6 +50,8 @@ def build_bundle(
         f"wheels/dcc_mcp_runtime-{runtime_version}-py3-none-any.whl": runtime_wheel.read_bytes(),
         f"wheels/dcc_mcp_obs-{version}-py3-none-any.whl": adapter_wheel.read_bytes(),
         "native/dcc-mcp-obs-plugin.zip": native_plugin.read_bytes(),
+        "LICENSE": (ROOT / "LICENSE").read_bytes(),
+        "NOTICE.txt": (ROOT / "NOTICE.txt").read_bytes(),
     }
     entries = [
         {"path": name, "size": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}
