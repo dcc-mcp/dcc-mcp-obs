@@ -26,11 +26,18 @@ def obs_skill_entry(func: _F) -> _F:
             return func(**kwargs)
         except BridgeError as exc:
             code = exc.code if exc.code in PUBLIC_DOWNSTREAM_ERRORS else "OBS_REQUEST_FAILED"
+            detail = exc.detail
+            envelope = (
+                f"OBS request failed: {code} ({detail})"
+                if detail
+                else f"OBS request failed: {code}"
+            )
             return skill_error(
-                f"OBS request failed: {code}",
+                envelope,
                 code,
                 _meta={"dcc.error": {"type": "BridgeError", "message": code}},
                 error_type="BridgeError",
+                **({"error_detail": detail} if detail else {}),
             )
 
     return cast(_F, wrapper)

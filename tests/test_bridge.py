@@ -1158,3 +1158,77 @@ def test_one_mutation_deadline_stops_before_another_status_request() -> None:
 
     assert len(transport.requests) == 3
     assert {deadline for _request, _data, deadline in transport.requests} == {5}
+
+
+@pytest.mark.parametrize(
+    ("error_code", "detail"),
+    [
+        ("OBS_WINDOW_STALE_IDENTITY", "stale_persisted_identity"),
+        ("OBS_WINDOW_REBIND_MISMATCH", "target_identity_mismatch"),
+    ],
+)
+def test_rebind_error_detail_is_whitelisted(error_code: str, detail: str) -> None:
+    transport = FakeTransport(
+        [
+            {**IDENTITY, "ready": True},
+            {
+                **IDENTITY,
+                "ok": False,
+                "errorCode": error_code,
+                "errorDetail": detail,
+                "eventSequence": 8,
+            },
+        ]
+    )
+    bridge = ObsControlBridge(transport, expected_pid=4242)
+
+    with pytest.raises(BridgeError) as caught:
+        bridge.rebind_window_capture_source(
+            scene_name="Scene",
+            source_name="RL Wukong Live Capture",
+            expected_process_id=100,
+            expected_window_handle=200,
+            expected_window_title="Old Title",
+            process_id=300,
+            window_handle=400,
+            window_title="New Title",
+        )
+
+    assert caught.value.code == error_code
+    assert caught.value.detail == detail
+    assert transport.requests[1][0] == "RebindWindowCaptureSource"
+    assert transport.requests[1][1]["expectedProcessId"] == 100
+    assert transport.requests[1][1]["processId"] == 300
+
+
+@pytest.mark.parametrize("detail", ["/unapproved/private-detail", 42, None])
+def test_rebind_error_detail_redacts_unapproved_values(detail: object) -> None:
+    transport = FakeTransport(
+        [
+            {**IDENTITY, "ready": True},
+            {
+                **IDENTITY,
+                "ok": False,
+                "errorCode": "OBS_WINDOW_REBIND_MISMATCH",
+                "errorDetail": detail,
+                "eventSequence": 8,
+            },
+        ]
+    )
+    bridge = ObsControlBridge(transport, expected_pid=4242)
+
+    with pytest.raises(BridgeError) as caught:
+        bridge.rebind_window_capture_source(
+            scene_name="Scene",
+            source_name="RL Wukong Live Capture",
+            expected_process_id=100,
+            expected_window_handle=200,
+            expected_window_title="Old Title",
+            process_id=300,
+            window_handle=400,
+            window_title="New Title",
+        )
+
+    assert caught.value.code == "OBS_WINDOW_REBIND_MISMATCH"
+    assert caught.value.detail is None
+    assert "private-detail" not in str(caught.value)

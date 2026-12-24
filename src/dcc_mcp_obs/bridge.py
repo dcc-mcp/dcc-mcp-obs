@@ -79,6 +79,8 @@ PUBLIC_DOWNSTREAM_ERRORS = frozenset(
         "OBS_UNSUPPORTED_PLATFORM",
         "OBS_WINDOW_IDENTITY_DRIFT",
         "OBS_WINDOW_NOT_FOUND",
+        "OBS_WINDOW_STALE_IDENTITY",
+        "OBS_WINDOW_REBIND_MISMATCH",
         "OBS_SCHEMA_UNSUPPORTED",
         "OBS_SOURCE_KIND_UNSUPPORTED",
         "OBS_SOURCE_ALREADY_EXISTS",
@@ -179,11 +181,15 @@ class VendorTransport(Protocol):
     ) -> dict[str, object]: ...
 
 
+PUBLIC_REBIND_ERROR_DETAILS = frozenset({"stale_persisted_identity", "target_identity_mismatch"})
+
+
 class BridgeError(RuntimeError):
     """Stable error envelope without downstream/private details."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, *, detail: str | None = None) -> None:
         self.code = code
+        self.detail = detail if detail in PUBLIC_REBIND_ERROR_DETAILS else None
         super().__init__(code)
 
 
@@ -2690,8 +2696,13 @@ class ObsControlBridge:
         if not isinstance(response, dict):
             raise BridgeError("OBS_RESPONSE_INVALID")
         if response.get("ok") is False:
+            code = _public_error_code(response.get("errorCode"), fallback="OBS_REQUEST_FAILED")
+            detail = response.get("errorDetail")
             raise BridgeError(
-                _public_error_code(response.get("errorCode"), fallback="OBS_REQUEST_FAILED")
+                code,
+                detail=detail
+                if type(detail) is str and detail in PUBLIC_REBIND_ERROR_DETAILS
+                else None,
             )
         return response
 

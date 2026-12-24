@@ -545,7 +545,20 @@ def test_native_window_rebind_is_transactional_and_owns_the_stored_identity() ->
     assert '"expectedProcessId"' in source
     assert '"expectedWindowHandle"' in source
     assert '"expectedWindowTitle"' in source
-    assert "stored_window_capture_identity_matches" in source
+    assert "classify_rebind_ownership" in source
+    assert "stored_process_state" in source
+    assert "stored_process_id" in source
+    assert "stored_process_created" in source
+    assert "const DWORD wait_result = WaitForSingleObject(process, 0);" in source
+    assert "wait_result == WAIT_OBJECT_0" in source
+    assert "wait_result != WAIT_TIMEOUT" in source
+    assert "RebindProcessProbe" in source
+    assert "ownership == dcc_mcp_obs::RebindOwnership::Mismatch" in source
+
+    ownership_path = Path(__file__).parents[1] / "native/src/window-rebind-ownership.hpp"
+    ownership_header = ownership_path.read_text(encoding="utf-8")
+    assert "expected_relates_to_persisted_binding" in ownership_header
+    assert "probe_process() != RebindProcessState::Exited" in ownership_header
     assert "obs_data_apply(settings, previous_settings)" in source
     assert "obs_source_update(source, previous_settings)" in source
 

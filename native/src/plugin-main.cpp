@@ -46,6 +46,7 @@
 #include "sidecar-launcher.hpp"
 #include "typed-source-control.hpp"
 #include "ui-task-gate.hpp"
+#include "window-rebind-ownership.hpp"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("dcc-mcp-obs", "en-US")
@@ -412,12 +413,14 @@ void set_identity(obs_data_t *data, uint64_t event_sequence)
 	obs_data_set_int(data, "eventSequence", static_cast<long long>(event_sequence));
 }
 
-void set_error(obs_data_t *data, const char *code)
+void set_error(obs_data_t *data, const char *code, const char *detail = nullptr)
 {
 	const uint64_t event_sequence = g_event_sequence.fetch_add(1) + 1;
 	set_identity(data, event_sequence);
 	obs_data_set_bool(data, "ok", false);
 	obs_data_set_string(data, "errorCode", code);
+	if (detail != nullptr && *detail != '\0')
+		obs_data_set_string(data, "errorDetail", detail);
 }
 
 bool append_scene_item(obs_scene_t *, obs_sceneitem_t *item, void *private_data)
@@ -1015,25 +1018,90 @@ bool window_capture_settings_match(obs_data_t *settings, const UiState &state, c
 					   window_capture_method_value(state.window_capture.capture_method));
 }
 
-bool stored_window_capture_identity_matches(obs_data_t *settings, const WindowCaptureBinding &expected)
-{
-	return settings != nullptr &&
-	       std::string(obs_data_get_string(settings, "_dcc_binding_schema")) == kWindowBindingSchema &&
-	       obs_data_get_int(settings, "_dcc_process_id") == expected.process_id &&
-	       obs_data_get_int(settings, "_dcc_window_handle") == static_cast<long long>(expected.window_handle) &&
-	       std::string(obs_data_get_string(settings, "_dcc_window_title")) == expected.window_title &&
-	       obs_data_get_int(settings, "_dcc_process_created") > 0 &&
-	       !std::string(obs_data_get_string(settings, "_dcc_window_class")).empty() &&
-	       !std::string(obs_data_get_string(settings, "_dcc_executable")).empty() &&
-	       !std::string(obs_data_get_string(settings, "window")).empty();
-}
-
 bool stored_window_capture_configuration_matches(obs_data_t *settings, const UiState &state)
 {
 	return settings != nullptr && obs_data_get_bool(settings, "cursor") == state.window_capture.capture_cursor &&
 	       obs_data_get_bool(settings, "client_area") == state.window_capture.client_area &&
 	       obs_data_get_bool(settings, "capture_audio") == state.window_capture.capture_audio &&
 	       obs_data_get_int(settings, "method") == window_capture_method_value(state.window_capture.capture_method);
+}
+
+const dcc_mcp_obs::WindowRebindSettings *read_window_rebind_settings(obs_data_t *settings,
+								     dcc_mcp_obs::WindowRebindSettings &parsed)
+{
+	if (settings == nullptr)
+		return nullptr;
+	const char *schema = obs_data_get_string(settings, "_dcc_binding_schema");
+	const char *title = obs_data_get_string(settings, "_dcc_window_title");
+	const char *window_class = obs_data_get_string(settings, "_dcc_window_class");
+	const char *executable = obs_data_get_string(settings, "_dcc_executable");
+	const char *selector = obs_data_get_string(settings, "window");
+	if (schema == nullptr || title == nullptr || window_class == nullptr || executable == nullptr ||
+	    selector == nullptr)
+		return nullptr;
+	parsed.binding_schema = schema;
+	parsed.stored_process_id = obs_data_get_int(settings, "_dcc_process_id");
+	parsed.stored_process_created = obs_data_get_int(settings, "_dcc_process_created");
+	parsed.stored_window_handle = obs_data_get_int(settings, "_dcc_window_handle");
+	parsed.stored_window_title = title;
+	parsed.stored_window_class = window_class;
+	parsed.stored_executable = executable;
+	parsed.stored_selector = selector;
+	return &parsed;
+}
+
+// Inspect the process named by the source's persisted binding metadata rather
+// than the caller's expected identity. A missing process
+// (ERROR_INVALID_PARAMETER) means the old process has exited; any other failure
+// is ambiguous and fails closed. WaitForSingleObject(0) is authoritative for a
+// signaled process object: GetExitCodeProcess would misclassify a legitimate
+// exit code of STILL_ACTIVE (259) as a live process. GetProcessTimes creation
+// time distinguishes a recycled Windows PID still hosting the old process from
+// a genuine exit.
+dcc_mcp_obs::RebindProcessState stored_process_state(uint32_t stored_process_id, uint64_t stored_process_created)
+{
+	if (stored_process_id == 0 || stored_process_created == 0)
+		return dcc_mcp_obs::RebindProcessState::Ambiguous;
+	HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, stored_process_id);
+	if (process == nullptr)
+		return GetLastError() == ERROR_INVALID_PARAMETER ? dcc_mcp_obs::RebindProcessState::Exited
+								 : dcc_mcp_obs::RebindProcessState::Ambiguous;
+	const DWORD wait_result = WaitForSingleObject(process, 0);
+	if (wait_result == WAIT_OBJECT_0) {
+		CloseHandle(process);
+		return dcc_mcp_obs::RebindProcessState::Exited;
+	}
+	if (wait_result != WAIT_TIMEOUT) {
+		CloseHandle(process);
+		return dcc_mcp_obs::RebindProcessState::Ambiguous;
+	}
+	FILETIME creation{}, exit_time{}, kernel{}, user{};
+	const bool times_read = GetProcessTimes(process, &creation, &exit_time, &kernel, &user) != FALSE;
+	CloseHandle(process);
+	if (!times_read)
+		return dcc_mcp_obs::RebindProcessState::Ambiguous;
+	const uint64_t created = (static_cast<uint64_t>(creation.dwHighDateTime) << 32) | creation.dwLowDateTime;
+	return created == stored_process_created ? dcc_mcp_obs::RebindProcessState::Alive
+						 : dcc_mcp_obs::RebindProcessState::Exited;
+}
+
+dcc_mcp_obs::RebindOwnership classify_rebind_ownership(obs_data_t *settings, const WindowCaptureBinding &expected,
+						       const ValidatedWindowBinding &actual)
+{
+	dcc_mcp_obs::WindowRebindSettings parsed;
+	if (read_window_rebind_settings(settings, parsed) == nullptr)
+		return dcc_mcp_obs::RebindOwnership::Mismatch;
+	if (parsed.stored_process_id <= 0 ||
+	    parsed.stored_process_id > static_cast<int64_t>(std::numeric_limits<uint32_t>::max()))
+		return dcc_mcp_obs::RebindOwnership::Mismatch;
+	const dcc_mcp_obs::WindowRebindExpected expected_view{expected.process_id, expected.window_handle,
+							      expected.window_title};
+	const dcc_mcp_obs::WindowRebindActual actual_view{actual.window_class, actual.executable};
+	const dcc_mcp_obs::RebindProcessProbe probe_process = [&parsed]() {
+		return stored_process_state(static_cast<uint32_t>(parsed.stored_process_id),
+					    static_cast<uint64_t>(parsed.stored_process_created));
+	};
+	return dcc_mcp_obs::classify_rebind_ownership(parsed, expected_view, actual_view, probe_process);
 }
 #endif
 
@@ -1704,20 +1772,22 @@ void execute_ui_operation(void *private_data)
 			if (scene != nullptr)
 				obs_scene_enum_items(scene, find_scene_source_item, &match);
 			auto *settings = source == nullptr ? nullptr : obs_source_get_settings(source);
-			const bool source_owned =
+			const dcc_mcp_obs::RebindOwnership ownership =
 				source != nullptr && std::string(obs_source_get_id(source)) == "window_capture" &&
-				match.count == 1 && match.item != nullptr &&
-				stored_window_capture_identity_matches(settings, state->expected_window_capture) &&
-				stored_window_capture_configuration_matches(settings, *state) &&
-				obs_sceneitem_visible(match.item) == state->enabled;
+						match.count == 1 && match.item != nullptr &&
+						stored_window_capture_configuration_matches(settings, *state) &&
+						obs_sceneitem_visible(match.item) == state->enabled
+					? classify_rebind_ownership(settings, state->expected_window_capture, actual)
+					: dcc_mcp_obs::RebindOwnership::Mismatch;
 			if (scene_source == nullptr)
 				set_error(result, "OBS_SCENE_NOT_FOUND");
 			else if (source == nullptr)
 				set_error(result, "OBS_SOURCE_NOT_FOUND");
 			else if (match.count > 1)
 				set_error(result, "OBS_TARGET_AMBIGUOUS");
-			else if (!source_owned)
-				set_error(result, "OBS_WINDOW_IDENTITY_DRIFT");
+			else if (ownership == dcc_mcp_obs::RebindOwnership::Mismatch)
+				set_error(result, dcc_mcp_obs::rebind_error_code(ownership),
+					  dcc_mcp_obs::rebind_ownership_detail(ownership));
 			else if (!state->gate.claim_mutation(state->deadline))
 				set_error(result, "OBS_UI_TIMEOUT");
 			else if (!exact_window_is_still_live(state->window_capture, actual))

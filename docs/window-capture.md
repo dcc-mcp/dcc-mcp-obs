@@ -37,11 +37,28 @@ non-minimized with a positive client area. It never accepts a path, wildcard,
 or arbitrary window command.
 
 `rebind_window_capture_source` updates one existing source in place. The caller
-must provide both the stored old PID/HWND/title identity and a fresh identity
+must provide both the expected old PID/HWND/title snapshot and a fresh identity
 returned by candidate discovery. The native plugin validates ownership from
 private source metadata even when the old process has exited, validates the
-new live window immediately before mutation, and restores the prior settings
-if exact readback fails.
+new live window immediately before mutation, reconciles the persisted binding
+metadata with the new live window, and restores the prior settings if exact
+readback fails.
+
+When the stored binding identity differs from the caller's expected identity,
+the plugin uses the source's persisted selector and process identity as the
+authoritative record of the old window. The expected snapshot must still relate
+to that persisted predecessor by PID, HWND, or title; a completely unrelated
+expected identity cannot replace the persisted binding. It accepts a restart
+when the window class and executable are unchanged and the persisted old
+process is confirmed exited or replaced (checked with a zero-timeout process
+object wait and process creation time so a recycled Windows PID or an exit code
+of `259` cannot pass). A legitimate restart updates the existing source; any
+ambiguous or mismatched ownership fails closed with
+`OBS_WINDOW_REBIND_MISMATCH` and an `errorDetail` of
+`target_identity_mismatch` without falling back to source creation. The
+native `OBS_WINDOW_STALE_IDENTITY` / `stale_persisted_identity` pair remains in
+the public error contract only for compatibility with older plugin versions and
+bridge-layer callers; it is no longer emitted by the current rebind path.
 
 Metadata readback cannot prove that OBS is rendering useful pixels. Call
 `capture_program_frame` after binding validation and before every long

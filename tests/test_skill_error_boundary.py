@@ -30,3 +30,29 @@ def test_obs_skill_entry_redacts_private_bridge_error_code() -> None:
     assert result["success"] is False
     assert result["error"] == "OBS_REQUEST_FAILED"
     assert "OBS_PRIVATE_PASSWORD_LEAK" not in str(result)
+
+
+def test_obs_skill_entry_exposes_safe_rebind_error_detail() -> None:
+    @obs_skill_entry
+    def failing_skill(**_kwargs):
+        raise BridgeError("OBS_WINDOW_STALE_IDENTITY", detail="stale_persisted_identity")
+
+    result = failing_skill()
+
+    assert result["success"] is False
+    assert result["error"] == "OBS_WINDOW_STALE_IDENTITY"
+    assert "stale_persisted_identity" in result["message"]
+    assert result["context"]["error_detail"] == "stale_persisted_identity"
+
+
+def test_obs_skill_entry_ignores_unapproved_rebind_error_detail() -> None:
+    @obs_skill_entry
+    def failing_skill(**_kwargs):
+        raise BridgeError("OBS_WINDOW_REBIND_MISMATCH", detail="/unapproved/private-detail")
+
+    result = failing_skill()
+
+    assert result["success"] is False
+    assert result["error"] == "OBS_WINDOW_REBIND_MISMATCH"
+    assert "/unapproved/private-detail" not in str(result)
+    assert "error_detail" not in result["context"]
