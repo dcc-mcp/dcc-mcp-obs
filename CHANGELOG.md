@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.1](https://github.com/dcc-mcp/dcc-mcp-obs/compare/v1.6.0...v1.6.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* allow validated stale window bindings on capture rebind ([311f448](https://github.com/dcc-mcp/dcc-mcp-obs/commit/311f4483d9c67b6606275a45a1319254c58c9256))
+* fail closed when process exit query fails on rebind ([899344f](https://github.com/dcc-mcp/dcc-mcp-obs/commit/899344fe31dcbb92295f28e30734e7f48a98ceef))
+* harden window capture rebind ownership and exit detection ([3a5a469](https://github.com/dcc-mcp/dcc-mcp-obs/commit/3a5a46908d3dca7c3f942724006a7be810125d80))
+* harden window rebind predecessor and exit detection ([be0b527](https://github.com/dcc-mcp/dcc-mcp-obs/commit/be0b5276ddb2072ce38ff2aab0e5761e6df2c6e0))
+* probe persisted process only for rebind restart candidates ([6ee0854](https://github.com/dcc-mcp/dcc-mcp-obs/commit/6ee0854e4e8f624630af5fbee849f942ada128d6))
+
 ## [1.6.0](https://github.com/dcc-mcp/dcc-mcp-obs/compare/v1.5.2...v1.6.0) (2026-12-15)
 
 
