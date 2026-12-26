@@ -56,7 +56,7 @@ The list must include `dcc_type=obs`. If it does not, follow the
 **dcc-mcp-obs** — Native OBS Studio adapter with exact-process scene and source
 inspection plus typed recording control.
 
-It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
+It is one of **51 host adapters** in the DCC Buddy catalog. Every adapter speaks the
 same MCP protocol and builds on the same core runtime contract; each one exposes the
 tools its own host needs on top of that.
 
