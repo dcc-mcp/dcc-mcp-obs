@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.2](https://github.com/dcc-mcp/dcc-mcp-obs/compare/v1.6.1...v1.6.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **ci:** let workflow_dispatch backfills bypass the release-please dependency ([#101](https://github.com/dcc-mcp/dcc-mcp-obs/issues/101)) ([dc402a5](https://github.com/dcc-mcp/dcc-mcp-obs/commit/dc402a5ff1aaa186ce7846cc03c81d69e7c31a0c))
+
 ## [1.6.1](https://github.com/dcc-mcp/dcc-mcp-obs/compare/v1.6.0...v1.6.1) (2026-12-24)
 
 
