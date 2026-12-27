@@ -38,13 +38,14 @@ def test_release_please_hands_created_release_directly_to_publisher() -> None:
     handoff = caller["jobs"].get("identity")
     assert handoff is not None, "GITHUB_TOKEN tag pushes cannot trigger the publisher"
     assert caller["jobs"]["release-please"]["uses"] == "./.github/workflows/release-please.yml"
-    # `needs` must stay declared. Without it the `needs` context is empty and every
-    # `needs.release-please.outputs.*` below evaluates to "", which skips identity on
-    # every push and strands every future release with no artifacts.
-    assert handoff["needs"] == "release-please"
+    # `needs` must stay omitted. GitHub skips a job unconditionally when a declared
+    # dependency is skipped, so keeping `needs: release-please` strands every
+    # workflow_dispatch backfill after identity with no artifacts. The in-step
+    # RELEASE_CREATED assertion keeps a created=false push failing closed.
+    assert "needs" not in handoff
     assert handoff["if"] == (
-        "${{ !cancelled() && (github.event_name == 'workflow_dispatch' "
-        "|| needs.release-please.outputs.release_created == 'true') }}"
+        "${{ github.event_name == 'workflow_dispatch' "
+        "|| needs.release-please.outputs.release_created == 'true' }}"
     )
     assert please["on"].keys() == {"workflow_call"}
     assert set(caller["on"]) == {"push", "workflow_dispatch"}
@@ -406,12 +407,11 @@ def test_handoff_outputs_and_permission_graph_are_exact() -> None:
     assert please["permissions"] == {"contents": "read"}
     assert jobs["release-please"]["permissions"] == {"contents": "write", "pull-requests": "write"}
     assert action_job["permissions"] == jobs["release-please"]["permissions"]
-    # `identity` keeps `needs` declared so the `needs` context stays populated;
-    # `!cancelled()` is what stops a skipped release-please from cascading into a
-    # skipped backfill. The step re-asserts the outcome so a push that created no
-    # release still fails closed.
-    assert jobs["identity"]["needs"] == "release-please"
-    assert "!cancelled()" in jobs["identity"]["if"]
+    # `identity` declares no `needs` so GitHub does not cascade a skipped
+    # release-please into a skipped backfill. The step re-asserts the outcome so a
+    # push that created no release still fails closed.
+    assert "needs" not in jobs["identity"]
+    assert "!cancelled()" not in jobs["identity"]["if"]
     assert jobs["identity"]["env"]["RELEASE_CREATED"] == (
         "${{ needs.release-please.outputs.release_created }}"
     )
@@ -481,13 +481,13 @@ def test_no_release_cannot_reach_publisher_or_oidc(created: str, event: str) -> 
     jobs = workflow("release.yml")["jobs"]
     condition = jobs["identity"]["if"]
     assert condition == (
-        "${{ !cancelled() && (github.event_name == 'workflow_dispatch' "
-        "|| needs.release-please.outputs.release_created == 'true') }}"
+        "${{ github.event_name == 'workflow_dispatch' "
+        "|| needs.release-please.outputs.release_created == 'true' }}"
     )
     # Interpret the frozen condition, not string truthiness. `identity` declares
-    # `needs: release-please`, so the needs context is populated; `!cancelled()` is
-    # what keeps a backfill alive when release-please is skipped. A push that created
-    # no release is stopped by the step's own RELEASE_CREATED assertion.
+    # no `needs`, so a skipped `release-please` on dispatch does not cascade into
+    # identity or the artifact jobs. A push that created no release is stopped by
+    # identity's own RELEASE_CREATED assertion.
     states = {"release-please": "success"}
     states["identity"] = (
         "success" if created == "true" or event == "workflow_dispatch" else "skipped"
@@ -514,10 +514,12 @@ def test_jobs_reading_needs_context_declare_that_dependency() -> None:
     """A `needs.<job>` reference is empty unless that job is a declared dependency.
 
     GitHub only populates the `needs` context for jobs declared as a direct
-    dependency, and an undeclared property evaluates to "". Reading
-    `needs.release-please.*` from a job without `needs: release-please` therefore
-    silently skips it. This asserts the invariant actionlint cannot check across
-    an `if` that also guards on the event name.
+    dependency, and an undeclared property evaluates to "". `identity` is the one
+    intentional exception: it must not declare `needs: release-please`, because a
+    skipped dependency would cascade and strand every backfill dispatch. Its
+    condition reads `needs.release-please.outputs.release_created` only on push,
+    and the in-step RELEASE_CREATED assertion fails closed if that output is empty.
+    All other jobs must declare every job they reference.
     """
     jobs = workflow("release.yml")["jobs"]
     for name, job in jobs.items():
@@ -525,6 +527,11 @@ def test_jobs_reading_needs_context_declare_that_dependency() -> None:
         declared = [declared] if isinstance(declared, str) else declared
         body = yaml.dump(job, default_flow_style=False, sort_keys=False)
         for referenced in set(re.findall(r"needs\.([A-Za-z0-9_-]+)\.", body)):
+            if name == "identity" and referenced == "release-please":
+                assert declared == []
+                assert "github.event_name == 'workflow_dispatch' ||" in job["if"]
+                assert 'test "${RELEASE_CREATED:-}" = "true"' in job["steps"][0]["run"]
+                continue
             assert referenced in declared, (
                 f"job {name!r} reads needs.{referenced} without declaring it in needs"
             )
