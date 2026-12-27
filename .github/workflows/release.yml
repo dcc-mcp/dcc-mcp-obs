@@ -29,14 +29,13 @@ jobs:
       pull-requests: write
 
   identity:
-    needs: release-please
-    # `needs` must stay declared: without it the `needs` context is empty, so
-    # `needs.release-please.outputs.*` evaluates to "" and this job is skipped on
-    # every push, silently shipping every future release with no artifacts.
-    # `!cancelled()` lifts the default success-only dependency so a backfill
-    # dispatch, which skips release-please, still runs this job.
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch'
-      || needs.release-please.outputs.release_created == 'true') }}
+    # `needs` is intentionally omitted. GitHub skips a job unconditionally when
+    # a declared dependency is skipped, which strands every backfill dispatch
+    # (and every push where release-please created no release) with no artifacts.
+    # Ordering is enforced by the condition below, and the in-step
+    # RELEASE_CREATED assertion keeps a created=false push failing closed.
+    if: ${{ github.event_name == 'workflow_dispatch'
+      || needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ needs.release-please.outputs.tag }}
